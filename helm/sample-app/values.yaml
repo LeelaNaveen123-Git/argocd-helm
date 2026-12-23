@@ -1,35 +1,70 @@
-# Global Scaling Footprint
-replicaCount: 1
+# Used only when autoscaling is disabled
+replicaCount: 2
 
-# Container Image Registry (AWS ECR Target)
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 70
+revisionHistoryLimit: 3
+
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxSurge: 1
+    maxUnavailable: 0
+
 image:
-  repository: 565905129126.dkr.ecr.ap-south-1.amazonaws.com/sample-app
+  repository: 669825396157.dkr.ecr.ap-south-1.amazonaws.com/sample-app
   tag: "9"
   pullPolicy: IfNotPresent
 
-# Core Networking Topology
 service:
   type: ClusterIP
   port: 80
   targetPort: 3000
 
-# AWS Application Load Balancer Routing Specs
 ingress:
   enabled: true
   className: alb
   scheme: internet-facing
   targetType: ip
   healthCheckPath: /health
-  # --- New Keys Added Below to Stop Argo CD Null Errors ---
-  listenPorts: '[{"HTTP":80}]'
   healthCheckPort: traffic-port
   successCodes: "200"
+  listenPorts: '[{"HTTP":80}]' # add HTTPS once you have a domain and ACM certificate
 
-# Compute Limits (Critical for Karpenter to properly spin up extra nodes!)
 resources:
   requests:
-    cpu: "250m"
+    cpu: "100m"
     memory: "256Mi"
   limits:
     cpu: "500m"
-    memory: "512Mi"
+    memory: "256Mi"
+
+readinessProbe:
+  httpGet:
+    path: /health
+    port: 3000
+  initialDelaySeconds: 5
+  periodSeconds: 10
+
+livenessProbe:
+  httpGet:
+    path: /health
+    port: 3000
+  initialDelaySeconds: 15
+  periodSeconds: 20
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
