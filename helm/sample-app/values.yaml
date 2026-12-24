@@ -16,7 +16,7 @@ strategy:
 
 image:
   repository: 669825396157.dkr.ecr.ap-south-1.amazonaws.com/sample-app
-  tag: "7-e68a2ba"
+  tag: "11-d764192"
   pullPolicy: IfNotPresent
 
 service:
